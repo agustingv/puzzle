@@ -580,12 +580,36 @@ private fun FavoriteButton(favorite: Boolean, onClick: () -> Unit, modifier: Mod
                 .clip(CircleShape)
                 .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
         ) {
-            Text(
-                text = if (favorite) "⭐" else "☆",
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = if (favorite) 18.sp else 22.sp,
-                modifier = Modifier.clearAndSetSemantics {},
-            )
+            // Drawn, not typed: a glyph sits where the font's metrics put it, never quite in the middle.
+            val outline = MaterialTheme.colorScheme.onSurface
+            Canvas(modifier = Modifier.size(22.dp).clearAndSetSemantics {}) {
+                val radius = size.minDimension / 2f
+                // The top point reaches the radius but the lower ones only 0.81 of it: dropping the star
+                // by half the difference centres its outline, which is what the eye reads as centred.
+                val star = starPath(center.x, center.y + radius * 0.095f, radius)
+                if (favorite) {
+                    drawPath(star, FavoriteGold)
+                } else {
+                    drawPath(star, outline, style = Stroke(width = 1.5.dp.toPx(), join = StrokeJoin.Round))
+                }
+            }
         }
+    }
+}
+
+private val FavoriteGold = Color(0xFFFFC107)
+
+/** A five-pointed star whose points touch a circle of [radius] around ([cx], [cy]), one pointing up. */
+private fun starPath(cx: Float, cy: Float, radius: Float): Path {
+    val inner = radius * 0.4f
+    return Path().apply {
+        for (i in 0 until 10) {
+            val r = if (i % 2 == 0) radius else inner
+            val angle = Math.toRadians(-90.0 + i * 36.0)
+            val x = cx + r * kotlin.math.cos(angle).toFloat()
+            val y = cy + r * kotlin.math.sin(angle).toFloat()
+            if (i == 0) moveTo(x, y) else lineTo(x, y)
+        }
+        close()
     }
 }
